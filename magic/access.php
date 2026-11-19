@@ -188,6 +188,12 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
         }
 
         $data['email'] = sanitize_email( wp_unslash( $data['email'] ) );
+        if ( ! is_email( $data['email'] ) ) {
+            return [
+                'status' => 'FAIL',
+                'error' => new WP_Error( __METHOD__, 'Invalid email', [ 'status' => 400 ] ),
+            ];
+        }
 
         // search for email address
         $record_post_id = $this->_search_for_email( $data['email'] );
@@ -271,7 +277,7 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
         dt_send_email( $data['email'], $subject, $message_plain_text );
 
         return [
-            'status' => 'CREATED',
+            'status' => 'EMAILED',
         ];
     }
 
@@ -283,21 +289,18 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
 
         // sanitize
         $email = sanitize_email( wp_unslash( $data['email'] ) );
+        if ( ! is_email( $email ) ) {
+            return new WP_Error( __METHOD__, 'Invalid email', [ 'status' => 400 ] );
+        }
 
         // search for email address
         $record_post_id = $this->_search_for_email( $email );
 
-        // generate link url
+        // generate link url; the response is the same whether or not the email is found
         if ( ! $record_post_id ) {
-            return false;
+            return true;
         }
         else {
-            if ( ! isset( $record_post_id['magic_key'] ) ) {
-                $key = dt_create_unique_key();
-                add_post_meta( $record_post_id['post_id'], $this->portal_key, $key );
-                $record_post_id['magic_key'] = $key;
-            }
-
             $link = trailingslashit( site_url() ) . $this->portal_url . $record_post_id['magic_key'];
             $subject = __( 'Church Reporting Link' );
             $message_plain_text =
@@ -323,9 +326,11 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
             FROM $wpdb->postmeta pm
             JOIN $wpdb->posts p ON p.ID=pm.post_id AND p.post_type = 'contacts'
             LEFT JOIN $wpdb->postmeta pm1 ON pm.post_id = pm1.post_id AND pm1.meta_key = 'overall_status'
-            LEFT JOIN $wpdb->postmeta pm2 ON pm.post_id = pm2.post_id AND pm2.meta_key = %s
-            WHERE  pm.meta_value = %s
-        ", $this->portal_key, $email ), ARRAY_A );
+            JOIN $wpdb->postmeta pm2 ON pm.post_id = pm2.post_id AND pm2.meta_key = %s AND pm2.meta_value != ''
+            WHERE pm.meta_key LIKE %s
+              AND pm.meta_key NOT LIKE %s
+              AND pm.meta_value = %s
+        ", $this->portal_key, $wpdb->esc_like( 'contact_email_' ) . '%', '%' . $wpdb->esc_like( '_details' ), $email ), ARRAY_A );
 
         // empty or error
         if ( is_wp_error( $record_post_id ) && empty( $record_post_id ) ) {
