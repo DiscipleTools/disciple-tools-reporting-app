@@ -14,6 +14,8 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
     public $portal_url = 'reporting_app/portal/';
     public $type_name = 'Manager';
     public $post_type = 'contacts';
+    const ACCESS_ENABLED_DEFAULT = false;
+    const RATE_LIMIT_PER_HOUR = 10;
 //    private $meta_key = '';
 
     private static $_instance = null;
@@ -82,6 +84,13 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
             return new WP_Error( __METHOD__, "Missing parameters", [ 'status' => 400 ] );
         }
 
+        if ( ! self::access_enabled() ) {
+            return new WP_Error( __METHOD__, 'Self-registration is not enabled.', [ 'status' => 403 ] );
+        }
+        if ( ! $this->within_rate_limit() ) {
+            return new WP_Error( __METHOD__, 'Too many requests. Please try again later.', [ 'status' => 429 ] );
+        }
+
         $params = dt_recursive_sanitize_array( $params );
         $action = sanitize_text_field( wp_unslash( $params['action'] ) );
 
@@ -96,7 +105,35 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
         }
     }
 
+    /**
+     * Whether a site admin has turned on the public self-registration and link request page.
+     */
+    public static function access_enabled(): bool {
+        $stored = get_option( 'dt_reporting_app_access_enabled', null );
+        return null === $stored ? self::ACCESS_ENABLED_DEFAULT : (bool) $stored;
+    }
+
+    /**
+     * Counts anonymous access requests per IP and refuses them past the hourly limit.
+     */
+    private function within_rate_limit(): bool {
+        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+        $transient = 'dt_reporting_app_access_' . md5( $ip );
+        $count = (int) get_transient( $transient );
+        if ( $count >= self::RATE_LIMIT_PER_HOUR ) {
+            return false;
+        }
+        set_transient( $transient, $count + 1, HOUR_IN_SECONDS );
+        return true;
+    }
+
     public function body(){
+        if ( ! self::access_enabled() ) {
+            ?>
+            <div id="wrapper"><p><?php esc_html_e( 'This page is not enabled.', 'disciple-tools-reporting-app' ) ?></p></div>
+            <?php
+            return;
+        }
         DT_Mapbox_API::geocoder_scripts();
         ?>
         <div id="wrapper">
@@ -235,7 +272,6 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
 
         return [
             'status' => 'CREATED',
-            'link' => $link
         ];
     }
 

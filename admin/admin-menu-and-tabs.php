@@ -130,6 +130,9 @@ class DT_Reporting_App_Tab_General {
     }
 
     public function main_column() {
+        if ( isset( $_POST['heatmap_settings'] ) && wp_verify_nonce( sanitize_key( wp_unslash( $_POST['heatmap_settings'] ) ), 'heatmap_settings_nonce' ) && current_user_can( 'manage_dt' ) ) {
+            update_option( 'dt_reporting_app_access_enabled', isset( $_POST['access_enabled'] ) ? '1' : '0' );
+        }
         ?>
         <form method="post">
             <?php wp_nonce_field( 'heatmap_settings_nonce', 'heatmap_settings' )?>
@@ -144,7 +147,12 @@ class DT_Reporting_App_Tab_General {
                 <tr>
                     <td>
                        Self-Register and Link Retrieval App<br>
-                        <a href="<?php echo esc_url( site_url() ) ?>/reporting_app/access"><?php echo esc_url( site_url() ) ?>/reporting_app/access</a>
+                        <a href="<?php echo esc_url( site_url() ) ?>/reporting_app/access"><?php echo esc_url( site_url() ) ?>/reporting_app/access</a><br>
+                        <label>
+                            <input type="checkbox" name="access_enabled" value="1" <?php checked( DT_Reporting_App_Reporter_Manager::access_enabled() ) ?> />
+                            <?php esc_html_e( 'Enable this public page. Anyone with the link can register as a reporter or request their portal link by email.', 'disciple-tools-reporting-app' ) ?>
+                        </label>
+                        <button type="submit" class="button"><?php esc_html_e( 'Save', 'disciple-tools-reporting-app' ) ?></button>
                     </td>
                 </tr>
                 <tr>

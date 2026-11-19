@@ -181,7 +181,6 @@ jQuery(document).ready(function($){
         else if ( response.status === 'CREATED' ) {
           new_panel.empty().html(`
             Excellent! You've been sent an email with your reporting link. Please, complete your remaining community profile.<br><br>
-            <a class="button" href="${response.link}" target="_parent">Open Reporting Portal</a>
           `)
         }
         else if ( response.status === 'FAIL' ) {
