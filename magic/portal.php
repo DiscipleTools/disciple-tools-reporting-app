@@ -924,10 +924,6 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
             case 'world':
                 $list = DT_Reporting_App_Heatmap::query_church_grid_totals( $action );
                 return DT_Reporting_App_Heatmap::endpoint_get_level( $params['grid_id'], $action, $list, $this->global_div, $this->us_div );
-            case 'activity_data':
-                $grid_id = sanitize_text_field( wp_unslash( $params['grid_id'] ) );
-                $offset = sanitize_text_field( wp_unslash( $params['offset'] ) );
-                return DT_Reporting_App_Heatmap::query_activity_data( $grid_id, $offset );
             case 'grid_data':
                 $grid_totals = DT_Reporting_App_Heatmap::query_church_grid_totals();
                 return DT_Reporting_App_Heatmap::_initial_polygon_value_list( $grid_totals, $this->global_div, $this->us_div );
