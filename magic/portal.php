@@ -1044,6 +1044,9 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         ];
 
         if ( 'none' !== $params['data']['parent'] ) {
+            if ( ! $this->contact_reports_on_group( $post_id, $params['data']['parent'] ) ) {
+                return new WP_Error( __METHOD__, 'Contact not listed as a reporter on the parent group.', [ 'status' => 403 ] );
+            }
             $fields["parent_groups"]  = [
                 "values" => [
                   [ "value" => $params['data']['parent'] ],
@@ -1230,6 +1233,11 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                     dt_write_log( 'Defaults not found' );
                     return false;
                 }
+                foreach ( [ 'self', 'new_parent', 'previous_parent' ] as $drop_key ) {
+                    if ( ( 'self' === $drop_key || 'domenu-0' !== $params['data'][ $drop_key ] ) && ! $this->contact_reports_on_group( $contact_id, $params['data'][ $drop_key ] ) ) {
+                        return false;
+                    }
+                }
 
                 global $wpdb;
                 if ( 'domenu-0' !== $params['data']['previous_parent'] ) {
@@ -1241,10 +1249,12 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                                   AND p2p_type = 'groups_to_groups'", $params['data']['self'], $params['data']['previous_parent'] ) );
                 }
                 // add parent child
-                $wpdb->query( $wpdb->prepare(
-                    "INSERT INTO $wpdb->p2p (p2p_from, p2p_to, p2p_type)
-                            VALUES (%s, %s, 'groups_to_groups');
-                    ", $params['data']['self'], $params['data']['new_parent'] ) );
+                if ( 'domenu-0' !== $params['data']['new_parent'] ) {
+                    $wpdb->query( $wpdb->prepare(
+                        "INSERT INTO $wpdb->p2p (p2p_from, p2p_to, p2p_type)
+                                VALUES (%s, %s, 'groups_to_groups');
+                        ", $params['data']['self'], $params['data']['new_parent'] ) );
+                }
                 return true;
 
             case 'update_group_title':
