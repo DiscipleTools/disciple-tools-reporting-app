@@ -1109,6 +1109,11 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 ];
                 return DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
             case 'update_multiselect':
+                $key = $params['data']['key'] ?? '';
+                $field_settings = DT_Posts::get_post_field_settings( 'contacts' );
+                if ( ! in_array( $key, [ 'leader_milestones', 'leader_community_restrictions' ], true ) || ! isset( $field_settings[ $key ]['default'][ $params['data']['option'] ?? '' ] ) ) {
+                    return new WP_Error( __METHOD__, 'Invalid field or option.', [ 'status' => 400 ] );
+                }
                 $fields = [
                     $params['data']['key'] => [
                         "values" => [
