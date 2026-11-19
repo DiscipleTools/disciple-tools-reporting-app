@@ -362,7 +362,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 return;
             }
         }
-        $post = $this->post;
+        $post = self::portal_contact_fields( $this->post );
         $translation = [
             'add' => __( 'Add Magic', 'disciple-tools-reporting-app' ),
         ];
@@ -465,7 +465,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
             <?php
         }
         else if ( 'profile' === $this->parts['action'] ) {
-            $post_fields = DT_Posts::get_post_field_settings( $this->post_type );
+            $post_fields = array_intersect_key( DT_Posts::get_post_field_settings( $this->post_type ), array_flip( [ 'leader_milestones', 'leader_community_restrictions' ] ) );
             ?>
             <script>
                 let jsObject = [<?php echo json_encode([
@@ -973,6 +973,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
                 if ( 'contacts' === $post_type ) {
                     DT_Reporting_App_Heatmap::clear_practitioner_grid_totals();
+                    return self::portal_contact_fields( $result );
                 } else {
                     DT_Reporting_App_Heatmap::clear_church_grid_totals();
                 }
@@ -992,7 +993,8 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                     DT_Reporting_App_Heatmap::clear_church_grid_totals();
                 }
 
-                return DT_Posts::get_post( $post_type, $post_id, false, false );
+                $result = DT_Posts::get_post( $post_type, $post_id, false, false );
+                return 'contacts' === $post_type ? self::portal_contact_fields( $result ) : $result;
 
             default:
                 return new WP_Error( __METHOD__, "Missing valid action", [ 'status' => 400 ] );
@@ -1057,7 +1059,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 'id' => $new_post['ID'],
                 'title' => $new_post['name'],
                 'grid_id' => $grid_id,
-                'contact_post' => DT_Posts::get_post( 'contacts', $post_id, true, false ),
+                'contact_post' => self::portal_contact_fields( DT_Posts::get_post( 'contacts', $post_id, true, false ) ),
                 'new_church_post' => $new_post,
                 'custom_marks' => self::get_custom_map_markers( $post_id ),
             ];
@@ -1078,12 +1080,12 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
         switch ( $action ) {
             case 'get_profile':
-                return $post;
+                return self::portal_contact_fields( $post );
             case 'update_profile_title':
                 $fields = [
                     "nickname" => $params['data']['new_value']
                 ];
-                return DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
+                return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
             case 'update_profile_phone':
                 $fields = [
                     "contact_phone" => [
@@ -1093,7 +1095,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                         "force_values" => true
                     ]
                 ];
-                return DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
+                return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
             case 'update_profile_email':
                 $fields = [
                     "contact_email" => [
@@ -1103,7 +1105,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                         "force_values" => true
                     ]
                 ];
-                return DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
+                return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
             case 'update_multiselect':
                 $key = $params['data']['key'] ?? '';
                 $field_settings = DT_Posts::get_post_field_settings( 'contacts' );
@@ -1117,7 +1119,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                         ],
                     ]
                 ];
-                return DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
+                return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
 
             default:
                 return new WP_Error( __METHOD__, "Missing valid action", [ 'status' => 400 ] );
@@ -1275,6 +1277,17 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
         }
         return false;
+    }
+
+    /**
+     * The contact fields the portal UI uses; the rest of the record stays server side.
+     */
+    public static function portal_contact_fields( $post ) {
+        if ( ! is_array( $post ) ) {
+            return $post;
+        }
+        $fields = [ 'ID', 'title', 'name', 'nickname', 'contact_phone', 'contact_email', 'location_grid_meta', 'leader_milestones', 'leader_community_restrictions', 'reporter' ];
+        return array_intersect_key( $post, array_flip( $fields ) );
     }
 
     /**
