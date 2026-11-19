@@ -946,34 +946,28 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
             return new WP_Error( __METHOD__, "Missing parameters", [ 'status' => 400, 'data' => $params ] );
         }
 
-        // permission check for groups
-        $contact_id = $params["parts"]["post_id"];
-        if ( 'groups' === $params["data"]["post_type"] ) {
-            // verify contact is a reporter on the contact
-            $contact = DT_Posts::get_post( 'contacts', $contact_id, true, false );
-            if ( is_wp_error( $contact ) || empty( $contact ) || ! isset( $contact['reporter'] ) ) {
-                return new WP_Error( __METHOD__, "No group found", [ 'status' => 400, 'data' => $params ] );
-            }
-            $has_permission = false;
-            foreach ( $contact['reporter'] as $value ) {
-                if ( $params["data"]["post_id"] === $value['ID'] ) {
-                    $has_permission = true;
-                }
-            }
-            if ( ! $has_permission ) {
-                return new WP_Error( __METHOD__, "Contact not listed as a reporter on this group.", [ 'status' => 400, 'data' => $params ] );
-            }
-        }
-
         // build vars for action
-        $post_id = $params["data"]["post_id"];
+        $contact_id = (int) $params["parts"]["post_id"];
+        $post_id = (int) $params["data"]["post_id"];
         $post_type = $params["data"]["post_type"];
         $action = sanitize_text_field( wp_unslash( $params['action'] ) );
+
+        // permission check: the portal contact itself, or a group it reports on
+        if ( 'contacts' === $post_type ) {
+            $has_permission = $post_id === $contact_id;
+        } else if ( 'groups' === $post_type ) {
+            $has_permission = $this->contact_reports_on_group( $contact_id, $post_id );
+        } else {
+            $has_permission = false;
+        }
+        if ( ! $has_permission ) {
+            return new WP_Error( __METHOD__, "Not permitted to change this location.", [ 'status' => 403 ] );
+        }
 
         switch ( $action ) {
             case 'update_location':
 
-                $fields = $params['data']['fields'];
+                $fields = array_intersect_key( (array) $params['data']['fields'], [ 'location_grid_meta' => true ] );
 
                 delete_post_meta( $post_id, 'location_grid' );
                 delete_post_meta( $post_id, 'location_grid_meta' );
