@@ -1169,8 +1169,12 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
     public function _endpoint_update_list( $params ) {
 
         $contact_id = $params["parts"]["post_id"]; //has been verified in verify_rest_endpoint_permissions_on_post()
-        $group_id = $params['data']['post_id'];
+        $group_id = (int) ( $params['data']['post_id'] ?? 0 );
 
+        $group_update_actions = [ 'update_church', 'update_group_title', 'update_group_member_count', 'update_group_start_date', 'update_group_status' ];
+        if ( in_array( $params['action'], $group_update_actions, true ) && ! $this->contact_reports_on_group( $contact_id, $group_id ) ) {
+            return new WP_Error( __METHOD__, 'Contact not listed as a reporter on this group.', [ 'status' => 403 ] );
+        }
 
         switch ( $params['action'] ) {
             case 'get_group':
@@ -1201,7 +1205,8 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 }
 
             case 'update_church':
-                $fields = $params['data']['fields'];
+                $allowed_fields = [ 'title', 'group_status', 'church_start_date', 'member_count', 'location_grid_meta' ];
+                $fields = array_intersect_key( (array) ( $params['data']['fields'] ?? [] ), array_flip( $allowed_fields ) );
                 return DT_Posts::update_post( 'groups', $group_id, $fields, false, false );
 
             case 'onItemRemoved':
@@ -1262,6 +1267,22 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
         }
         return false;
+    }
+
+    /**
+     * Whether the contact is connected to the group through the reporter field.
+     */
+    private function contact_reports_on_group( $contact_id, $group_id ): bool {
+        $group_id = (int) $group_id;
+        if ( $group_id <= 0 || get_post_type( $group_id ) !== 'groups' ) {
+            return false;
+        }
+        global $wpdb;
+        return (bool) $wpdb->get_var( $wpdb->prepare(
+            "SELECT p2p_id FROM $wpdb->p2p WHERE p2p_type = 'reporter_to_groups' AND p2p_from = %d AND p2p_to = %d LIMIT 1",
+            (int) $contact_id,
+            $group_id
+        ) );
     }
 
     public function _endpoint_geojson( $params ) {
