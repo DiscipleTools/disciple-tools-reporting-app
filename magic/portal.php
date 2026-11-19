@@ -1211,7 +1211,10 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
             case 'onItemRemoved':
                 dt_write_log( 'onItemRemoved' );
-                $deleted_post = Disciple_Tools_Posts::delete_post( 'groups', $params['data']['id'], false );
+                if ( ! $this->contact_reports_on_group( $contact_id, $params['data']['id'] ?? 0 ) ) {
+                    return false;
+                }
+                $deleted_post = Disciple_Tools_Posts::delete_post( 'groups', (int) $params['data']['id'], false );
 
                 DT_Reporting_App_Heatmap::clear_church_grid_totals();
 
