@@ -5,6 +5,8 @@ if(/(android|bb\d+|meego).+mobile|avantgo|bada\/|blackberry|blazer|compal|elaine
   isMobile = true;
 }
 
+const escape_html = ( value ) => String( value ?? '' ).replace( /[&<>"']/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ) )
+
 jQuery(document).ready(function() {
   window.new_inc = 0
 
@@ -113,7 +115,7 @@ window.write_profile = ( data ) => {
                Community Name
             </div>
             <div class="input-group">
-                <input type="text" placeholder="Name" id="title" data-key="${title}" value="${title}" class="dt-communication-channel input-group-field title" />
+                <input type="text" placeholder="Name" id="title" data-key="${escape_html(title)}" value="${escape_html(title)}" class="dt-communication-channel input-group-field title" />
                 <div class="input-group-button">
                      <div class="wrapper-field-spinner"><span class="loading-field-spinner title"></span></div>
                 </div>
@@ -209,7 +211,7 @@ window.write_profile = ( data ) => {
   }
   phone_container.append(`
     <div class="input-group">
-        <input id="" type="text" data-field="contact_phone" value="${phone_value}" class="dt-communication-channel input-group-field phone" dir="auto">
+        <input id="" type="text" data-field="contact_phone" value="${escape_html(phone_value)}" class="dt-communication-channel input-group-field phone" dir="auto">
         <div class="input-group-button">
             <div class="wrapper-field-spinner"><span class="loading-field-spinner phone"></span></div>
         </div>
@@ -223,7 +225,7 @@ window.write_profile = ( data ) => {
   }
   email_container.append(`
     <div class="input-group">
-        <input id="" type="text" data-field="contact_phone" value="${email_value}" class="dt-communication-channel input-group-field email" dir="auto">
+        <input id="" type="text" data-field="contact_phone" value="${escape_html(email_value)}" class="dt-communication-channel input-group-field email" dir="auto">
         <div class="input-group-button">
             <div class="wrapper-field-spinner"><span class="loading-field-spinner email"></span></div>
         </div>
@@ -238,7 +240,7 @@ window.write_profile = ( data ) => {
   }
   if ( typeof data.location_grid_meta !== 'undefined' ){
     location = data.location_grid_meta[0]
-    jQuery('#location-label').html(data.location_grid_meta[0].label)
+    jQuery('#location-label').text(data.location_grid_meta[0].label)
     jQuery('.remove-location').show().on('click', function(){
       console.log('remove')
       remove_location( data.ID, 'contacts' )
@@ -540,7 +542,7 @@ function save_new_location( post_id, post_type = 'groups' ) {
   })
     .done(function (result) {
       console.log(result)
-      jQuery('#location-label').html(result.location_grid_meta[0].label)
+      jQuery('#location-label').text(result.location_grid_meta[0].label)
       jQuery('.remove-location').show();
       jQuery('.loading-field-spinner.location').removeClass('active')
       window.force_values = true
@@ -722,7 +724,7 @@ window.open_create_modal = ( parent_id ) => {
       if ( parseInt(parent_id) === parseInt(v.ID) ) {
         selected_attr = 'selected'
       }
-      key_select.append(`<option value="${v.ID}" ${selected_attr}>${v.post_title}</option>`)
+      key_select.append(`<option value="${v.ID}" ${selected_attr}>${escape_html(v.post_title)}</option>`)
     })
   }
 
@@ -888,7 +890,7 @@ window.load_domenu = ( data ) => {
   // set title
   jQuery.each(jQuery('.item-name'), function(ix,vx) {
     let old_title = jQuery(this).html()
-    jQuery(this).html(data.title_list[old_title])
+    jQuery(this).text(data.title_list[old_title])
   })
   // set listener for edit button
   jQuery('#domenu-0 .item-edit').on('click', function(e) {
@@ -938,7 +940,7 @@ window.open_edit_modal = ( group_id ) => {
             force_values: window.force_values
           }
         }
-        jQuery('#location-label').html(data.post.location_grid_meta[0].label)
+        jQuery('#location-label').text(data.post.location_grid_meta[0].label)
         jQuery('.remove-location').show().on('click', function(){
           console.log('remove')
           window.location_data = {}
@@ -1193,11 +1195,11 @@ window.load_basic_map = () => {
       if ( v.source === 'layer-source-basic-map' && v.layer.id !== 'cluster-count-basic-map' && v.layer.id !== 'clusters' ) {
         wrapper.append(`
           <div class="callout">
-              <h2>${v.properties.title} <i class="fi-pencil" onclick="window.open_edit_modal(${v.properties.ID})" style="cursor:pointer; float:right;"></i> </h2>
-              <div>Church Start: ${v.properties.church_start_date}</div>
-              <div>Members: ${v.properties.member_count}</div>
-              <div>Location: ${v.properties.location_title}</div>
-              <div>Parent: ${v.properties.parent_title}</div>
+              <h2>${escape_html(v.properties.title)} <i class="fi-pencil" onclick="window.open_edit_modal(${v.properties.ID})" style="cursor:pointer; float:right;"></i> </h2>
+              <div>Church Start: ${escape_html(v.properties.church_start_date)}</div>
+              <div>Members: ${escape_html(v.properties.member_count)}</div>
+              <div>Location: ${escape_html(v.properties.location_title)}</div>
+              <div>Parent: ${escape_html(v.properties.parent_title)}</div>
           </div>
         `)
       }
