@@ -890,8 +890,8 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
     public function confirm_email_page( WP_REST_Request $request ) {
         $contact = absint( $request->get_param( 'contact' ) );
         $token = (string) $request->get_param( 'token' );
-        $message = __( 'This link is not valid or has expired.' );
         $valid = $contact > 0 && preg_match( '/^[a-f0-9]{64}$/', $token );
+        $message = $valid ? __( 'Press the button to confirm this email address.' ) : __( 'This link is not valid or has expired.' );
         if ( $valid && 'POST' === $request->get_method() ) {
             $done = $this->confirm_email_change( $contact, $token );
             $message = is_wp_error( $done ) ? __( 'This link is not valid or has expired.' ) : __( 'Your email address is confirmed.' );
@@ -1387,11 +1387,18 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         if ( ! hash_equals( (string) $pending['hash'], hash_hmac( 'sha256', $token, wp_salt( 'auth' ) ) ) ) {
             return new WP_Error( __METHOD__, 'Nothing to confirm', [ 'status' => 400 ] );
         }
+        $new_value = [ 'value' => $pending['email'] ];
+        // force_values drops an existing value that is sent without its key, so an address the contact already has keeps its key
+        $contact = DT_Posts::get_post( 'contacts', $post_id, false, false );
+        foreach ( ( is_wp_error( $contact ) ? [] : ( $contact['contact_email'] ?? [] ) ) as $existing ) {
+            if ( isset( $existing['key'], $existing['value'] ) && strtolower( (string) $existing['value'] ) === strtolower( $pending['email'] ) ) {
+                $new_value['key'] = $existing['key'];
+                break;
+            }
+        }
         $fields = [
             'contact_email' => [
-                'values' => [
-                    [ 'value' => $pending['email'] ],
-                ],
+                'values' => [ $new_value ],
                 'force_values' => true,
             ],
         ];
