@@ -46,6 +46,8 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
         add_action( 'rest_api_init', [ $this, 'add_endpoints' ] );
         add_filter( 'dt_settings_apps_list', [ $this, 'dt_settings_apps_list' ], 10, 1 );
+        // the page a mailed confirmation link opens is reached by a person who is not signed in: only that one route is let through the REST login wall
+        add_filter( 'dt_allow_rest_access', [ $this, 'authorize_confirm_email_route' ], 10, 1 );
 
         /**
          * tests if other URL
@@ -844,6 +846,14 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
      * Register REST Endpoints
      * @link https://github.com/DiscipleTools/disciple-tools-theme/wiki/Site-to-Site-Link for outside of wordpress authentication
      */
+    public function authorize_confirm_email_route( $authorized ) {
+        $method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+        if ( in_array( $method, [ 'GET', 'POST' ], true ) && dt_get_rest_route() === '/' . $this->root . '/v1/confirm_email' ) {
+            return true;
+        }
+        return $authorized;
+    }
+
     public function add_endpoints() {
         $namespace = $this->root . '/v1';
         register_rest_route(
@@ -860,6 +870,42 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 ],
             ]
         );
+        // the page a mailed confirmation link opens: it needs no portal key, only the token that was mailed
+        register_rest_route(
+            $namespace,
+            '/confirm_email',
+            [
+                [
+                    'methods'  => [ WP_REST_Server::READABLE, WP_REST_Server::CREATABLE ],
+                    'callback' => [ $this, 'confirm_email_page' ],
+                    'permission_callback' => '__return_true',
+                ],
+            ]
+        );
+    }
+
+    /**
+     * A GET only shows a confirm button (a mail scanner that opens the link must not confirm anything); the POST of that button applies the pending address.
+     */
+    public function confirm_email_page( WP_REST_Request $request ) {
+        $contact = absint( $request->get_param( 'contact' ) );
+        $token = (string) $request->get_param( 'token' );
+        $valid = $contact > 0 && preg_match( '/^[a-f0-9]{64}$/', $token );
+        $message = $valid ? __( 'Press the button to confirm this email address.' ) : __( 'This link is not valid or has expired.' );
+        if ( $valid && 'POST' === $request->get_method() ) {
+            $done = $this->confirm_email_change( $contact, $token );
+            $message = is_wp_error( $done ) ? __( 'This link is not valid or has expired.' ) : __( 'Your email address is confirmed.' );
+            $valid = false;
+        }
+        status_header( 200 );
+        nocache_headers();
+        header( 'Content-Type: text/html; charset=utf-8' );
+        echo '<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>' . esc_html__( 'Confirm your email address' ) . '</title></head><body><p>' . esc_html( $message ) . '</p>';
+        if ( $valid ) {
+            echo '<form method="post" action="' . esc_url( rest_url( $this->root . '/v1/confirm_email' ) ) . '"><input type="hidden" name="contact" value="' . esc_attr( (string) $contact ) . '"><input type="hidden" name="token" value="' . esc_attr( $token ) . '"><button type="submit">' . esc_html__( 'Confirm my email address' ) . '</button></form>';
+        }
+        echo '</body></html>';
+        exit;
     }
 
     public function endpoint( WP_REST_Request $request ) {
@@ -1097,15 +1143,11 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 ];
                 return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
             case 'update_profile_email':
-                $fields = [
-                    "contact_email" => [
-                        "values" => [
-                            [ "value" => $params['data']['new_value'] ],
-                        ],
-                        "force_values" => true
-                    ]
-                ];
-                return self::portal_contact_fields( DT_Posts::update_post( 'contacts', $post_id, $fields, false, false ) );
+                $new_email = sanitize_email( wp_unslash( (string) ( $params['data']['new_value'] ?? '' ) ) );
+                if ( ! is_email( $new_email ) ) {
+                    return new WP_Error( __METHOD__, 'Invalid email', [ 'status' => 400 ] );
+                }
+                return $this->request_email_change( $post_id, $post, $new_email );
             case 'update_multiselect':
                 $key = $params['data']['key'] ?? '';
                 $field_settings = DT_Posts::get_post_field_settings( 'contacts' );
@@ -1288,6 +1330,81 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         }
         $fields = [ 'ID', 'title', 'name', 'nickname', 'contact_phone', 'contact_email', 'location_grid_meta', 'leader_milestones', 'leader_community_restrictions', 'reporter' ];
         return array_intersect_key( $post, array_flip( $fields ) );
+    }
+
+    /**
+     * A new email address is stored only after the person who holds it follows the link mailed to it: the address is kept as a pending request
+     * (hashed token) and the stored address does not change until the link is followed. At most five requests an hour per contact (a newer request for another address replaces the pending one and its link stops working), and the
+     * address that is already pending is not mailed again within that hour. The link carries the contact id and the token, not the portal key.
+     */
+    private function request_email_change( $post_id, $post, $new_email ) {
+        $current = $post['contact_email'][0]['value'] ?? '';
+        $result = self::portal_contact_fields( $post );
+        if ( strtolower( (string) $current ) === strtolower( $new_email ) ) {
+            return $result;
+        }
+        $pending = get_post_meta( $post_id, 'reporting_app_pending_email', true );
+        $count = 0;
+        $window = time();
+        if ( is_array( $pending ) && ! empty( $pending['window'] ) && ( time() - (int) $pending['window'] ) < HOUR_IN_SECONDS ) {
+            $count = (int) ( $pending['count'] ?? 0 );
+            $window = (int) $pending['window'];
+            if ( strtolower( (string) ( $pending['email'] ?? '' ) ) === strtolower( $new_email ) ) {
+                return $result + [ 'email_pending' => true ];
+            }
+            if ( $count >= 5 ) {
+                return $result + [ 'email_throttled' => true ];
+            }
+        }
+        $token = dt_create_unique_key();
+        update_post_meta( $post_id, 'reporting_app_pending_email', [
+            'email' => $new_email,
+            'hash' => hash_hmac( 'sha256', $token, wp_salt( 'auth' ) ),
+            'at' => time(),
+            'window' => $window,
+            'count' => $count + 1,
+        ] );
+        $link = add_query_arg( [ 'contact' => (int) $post_id, 'token' => $token ], rest_url( $this->root . '/v1/confirm_email' ) );
+        dt_send_email(
+            $new_email,
+            __( 'Confirm your email address' ),
+            __( 'Someone asked to use this email address on a reporting portal profile. If that was you, follow this link to confirm it. If not, ignore this message.' ) . '
+
+' . $link
+        );
+        return $result + [ 'email_pending' => true ];
+    }
+
+    public function confirm_email_change( $post_id, $token ) {
+        $pending = get_post_meta( $post_id, 'reporting_app_pending_email', true );
+        if ( ! is_array( $pending ) || empty( $pending['hash'] ) || empty( $pending['email'] ) || $token === '' ) {
+            return new WP_Error( __METHOD__, 'Nothing to confirm', [ 'status' => 400 ] );
+        }
+        if ( ( time() - (int) ( $pending['at'] ?? 0 ) ) > DAY_IN_SECONDS ) {
+            delete_post_meta( $post_id, 'reporting_app_pending_email' );
+            return new WP_Error( __METHOD__, 'The link has expired', [ 'status' => 400 ] );
+        }
+        if ( ! hash_equals( (string) $pending['hash'], hash_hmac( 'sha256', $token, wp_salt( 'auth' ) ) ) ) {
+            return new WP_Error( __METHOD__, 'Nothing to confirm', [ 'status' => 400 ] );
+        }
+        $new_value = [ 'value' => $pending['email'] ];
+        // force_values drops an existing value that is sent without its key, so an address the contact already has keeps its key
+        $contact = DT_Posts::get_post( 'contacts', $post_id, false, false );
+        foreach ( ( is_wp_error( $contact ) ? [] : ( $contact['contact_email'] ?? [] ) ) as $existing ) {
+            if ( isset( $existing['key'], $existing['value'] ) && strtolower( (string) $existing['value'] ) === strtolower( $pending['email'] ) ) {
+                $new_value['key'] = $existing['key'];
+                break;
+            }
+        }
+        $fields = [
+            'contact_email' => [
+                'values' => [ $new_value ],
+                'force_values' => true,
+            ],
+        ];
+        $updated = DT_Posts::update_post( 'contacts', $post_id, $fields, false, false );
+        delete_post_meta( $post_id, 'reporting_app_pending_email' );
+        return self::portal_contact_fields( $updated );
     }
 
     /**

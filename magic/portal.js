@@ -291,6 +291,13 @@ window.write_profile = ( data ) => {
         if ( typeof result.errors !== 'undefined') {
           console.log(result)
         }
+        jQuery('#email-container .email-pending-note').remove()
+        if ( result.email_pending ) {
+          jQuery('#email-container').append( jQuery('<p class="email-pending-note"></p>').text( 'We sent a link to the new address. Follow it to finish changing your email.' ) )
+        }
+        if ( result.email_throttled ) {
+          jQuery('#email-container').append( jQuery('<p class="email-pending-note"></p>').text( 'Too many requests. Try again in an hour.' ) )
+        }
         jQuery('.loading-field-spinner.email').removeClass('active')
       })
   })
