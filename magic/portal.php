@@ -277,6 +277,116 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                 font-size:2em;
                 color:black;
             }
+            /* slide-in panels, styled like the theme's mobile menu */
+            .slide-panel {
+                --panel-closed: translateX(-100%);
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 15;
+                width: min(85vw, 20rem);
+                max-width: 100%;
+                height: 100%;
+                max-height: none;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                background: white;
+                color: #0a0a0a;
+                box-shadow: 0 0 1.5rem rgba(10, 10, 10, .25);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                transform: var(--panel-closed);
+                transition: transform .25s ease, display .25s allow-discrete, overlay .25s allow-discrete;
+            }
+            .slide-panel[open] {
+                transform: none;
+            }
+            @starting-style {
+                .slide-panel[open] {
+                    transform: var(--panel-closed);
+                }
+            }
+            .slide-panel::backdrop {
+                background: rgba(10, 10, 10, .45);
+            }
+            .slide-panel-right {
+                --panel-closed: translateX(100%);
+                inset: 0 0 0 auto;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .slide-panel {
+                    transition: none;
+                }
+            }
+            .slide-panel-header {
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: .5rem;
+                min-height: 45px;
+                padding: 0 .25rem 0 1.25rem;
+                background: #3f729b;
+                color: white;
+            }
+            .slide-panel-title {
+                margin: 0;
+                font-size: 1.125rem;
+                font-weight: 600;
+                line-height: 1.3;
+            }
+            .slide-panel .slide-panel-close {
+                flex: none;
+                width: 2.5rem;
+                height: 2.5rem;
+                border-radius: 50%;
+                color: inherit;
+                font-size: 1.75rem;
+                line-height: 1;
+                cursor: pointer;
+            }
+            .slide-panel .slide-panel-close:hover,
+            .slide-panel .slide-panel-close:focus-visible {
+                background: rgba(255, 255, 255, .15);
+            }
+            .slide-panel-menu {
+                margin: 0;
+                padding: .5rem 0 1rem;
+                list-style: none;
+            }
+            .slide-panel-menu a {
+                display: flex;
+                align-items: center;
+                gap: .75rem;
+                min-height: 2.75rem;
+                padding: .5rem 1.25rem;
+                border-inline-start: 3px solid transparent;
+                color: #0a0a0a;
+                line-height: 1.3;
+            }
+            .slide-panel-menu a:hover,
+            .slide-panel-menu a:focus-visible {
+                background: #f2f2f2;
+            }
+            .slide-panel-menu a[aria-current="page"] {
+                border-inline-start-color: #3f729b;
+                background: rgba(63, 114, 155, .08);
+                color: #3f729b;
+                font-weight: 600;
+            }
+            .slide-panel-menu i {
+                width: 1.25rem;
+                color: #555;
+                font-size: 1.25rem;
+                line-height: 1;
+                text-align: center;
+            }
+            .slide-panel-menu hr {
+                margin: .5rem 1.25rem;
+                border-color: #e6e6e6;
+            }
 
         </style>
         <?php
@@ -522,7 +632,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!-- title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em; color: black;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list"></i></button>
+                <button type="button" style="margin:1em .5em 1em; color: black;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list"></i></button>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Home' ) ?></span>
             </div>
         </div>
@@ -564,7 +674,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!-- title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list"></i></button>
+                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list"></i></button>
                 <a style="margin:1em 1em 1em 0; color:black;" href="<?php echo esc_url( $this->root_url ) ?>"><i class="fi-home" style="font-size:2em;"></i></a>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Community Profile' ) ?></span>
                 <span class="loading-spinner active"></span>
@@ -583,7 +693,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!-- title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list"></i></button>
+                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list"></i></button>
                 <a style="margin:1em 1em 1em 0; color:black;" href="<?php echo esc_url( $this->root_url ) ?>"><i class="fi-home" style="font-size:2em;"></i></a>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Reporting Portal Setup' ) ?></span>
                 <span class="loading-spinner active"></span>
@@ -602,7 +712,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!--title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list"></i></button>
+                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list"></i></button>
                 <a style="margin:1em 1em 1em 0; color:black;" href="<?php echo esc_url( $this->root_url ) ?>"><i class="fi-home" style="font-size:2em;"></i></a>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Edit Church List' ) ?></span>
                 <span class="loading-spinner active"></span>
@@ -626,7 +736,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!-- title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list"></i></button>
+                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list"></i></button>
                 <a style="margin:1em 1em 1em 0; color:black;" href="<?php echo esc_url( $this->root_url ) ?>"><i class="fi-home" style="font-size:2em;"></i></a>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Map' ) ?></span> <a class="button small hollow" style="margin:0 0 5px 10px;padding:.5em;" href="<?php echo esc_url( $this->root_url ) ?>/goals_map"><?php echo esc_html__( 'Show Goals' ) ?></a>
 
@@ -666,7 +776,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
         <!-- title -->
         <div class="grid-x">
             <div class="cell padding-1" >
-                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-open="offCanvasLeft"><i class="fi-list" style="font-size:2em;"></i></button>
+                <button type="button" style="margin:1em .5em 1em;" id="menu-icon" data-panel-open="offCanvasLeft" aria-label="Menu"><i class="fi-list" style="font-size:2em;"></i></button>
                 <a style="margin:1em 1em 1em 0; color:black;" href="<?php echo esc_url( $this->root_url ) ?>"><i class="fi-home" style="font-size:2em;"></i></a>
                 <span style="font-size:1.5rem;font-weight: bold;"><?php echo esc_html__( 'Map' ) ?></span> <a class="button small" style="margin:0 0 5px 10px;padding:.5em;" href="<?php echo esc_url( $this->root_url ) ?>/map"><?php echo esc_html__( 'Hide Goals' ) ?></a>
 
@@ -748,14 +858,17 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
 
         <!-- modal -->
-        <div class="off-canvas position-right is-closed" id="offCanvasNestedPush" data-transition-time=".3s" data-off-canvas>
+        <dialog class="slide-panel slide-panel-right" id="offCanvasNestedPush" aria-labelledby="modal_tile">
+            <div class="slide-panel-header">
+                <h1 class="slide-panel-title" id="modal_tile"></h1>
+                <button class="slide-panel-close" type="button" data-panel-close aria-label="Close panel"><span aria-hidden="true">&times;</span></button>
+            </div>
             <input type="hidden" id="report-modal-title" />
             <input type="hidden" id="report-grid-id" />
             <div class="grid-x" id="canvas_panel">
                 <div class="cell">
                     <div class="grid-x">
                         <div class="cell">
-                            <h1 id="modal_tile"></h1>
                             <h3>Population: <span id="modal_population">0</span></h3>
                         </div>
                     </div>
@@ -787,10 +900,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
                     </div>
                 </div>
             </div>
-            <button class="close-button" data-close aria-label="Close modal" type="button">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </div>
+        </dialog>
 
         <?php $this->create_modal() ?>
         <?php
@@ -798,26 +908,21 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
 
     public function nav() {
         ?>
-        <!-- off canvas menus -->
-        <div class="off-canvas-wrapper">
-            <!-- Left Canvas -->
-            <div class="off-canvas position-left" id="offCanvasLeft" data-off-canvas data-transition="push">
-                <button class="close-button" aria-label="Close alert" type="button" data-close>
-                    <span aria-hidden="true">&times;</span>
-                </button>
-                <div class="grid-x grid-padding-x" style="padding:1em">
-                    <div class="cell"><br><br></div>
-                    <div class="cell"><a href="<?php echo esc_url( $this->root_url ) ?>"><h3><i class="fi-home"></i> Home</h3></a></div>
-                    <div class="cell"><a href="<?php echo esc_url( $this->root_url . 'profile' ) ?>"><h3><i class="fi-torso"></i> Community Profile</h3></a></div>
-                    <div class="cell"><a href="<?php echo esc_url( $this->root_url . 'list' ) ?>"><h3><i class="fi-list-thumbnails"></i> Edit Church List</h3></a></div>
-                    <div class="cell"><a href="<?php echo esc_url( $this->root_url . 'map' ) ?>"><h3><i class="fi-map"></i> Map</h3></a></div>
-                    <br><br>
-                </div>
-                <div class="center" style="position: absolute; bottom: 10px; width:100%;">
-                    <a href="<?php echo esc_url( site_url() . '/contacts' ) ?>">Login</a>
-                </div>
+        <!-- menu -->
+        <dialog class="slide-panel" id="offCanvasLeft" aria-label="Menu">
+            <div class="slide-panel-header">
+                <span class="slide-panel-title">Menu</span>
+                <button class="slide-panel-close" type="button" data-panel-close aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
             </div>
-        </div>
+            <ul class="slide-panel-menu">
+                <li><a href="<?php echo esc_url( $this->root_url ) ?>"<?php echo '' === $this->parts['action'] ? ' aria-current="page"' : '' ?>><i class="fi-home"></i> Home</a></li>
+                <li><a href="<?php echo esc_url( $this->root_url . 'profile' ) ?>"<?php echo 'profile' === $this->parts['action'] ? ' aria-current="page"' : '' ?>><i class="fi-torso"></i> Community Profile</a></li>
+                <li><a href="<?php echo esc_url( $this->root_url . 'list' ) ?>"<?php echo 'list' === $this->parts['action'] ? ' aria-current="page"' : '' ?>><i class="fi-list-thumbnails"></i> Edit Church List</a></li>
+                <li><a href="<?php echo esc_url( $this->root_url . 'map' ) ?>"<?php echo in_array( $this->parts['action'], [ 'map', 'goals_map' ], true ) ? ' aria-current="page"' : '' ?>><i class="fi-map"></i> Map</a></li>
+                <li><hr></li>
+                <li><a href="<?php echo esc_url( site_url() . '/contacts' ) ?>"><i class="fi-torso"></i> Login</a></li>
+            </ul>
+        </dialog>
         <?php
     }
 

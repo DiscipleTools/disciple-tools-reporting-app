@@ -7,6 +7,24 @@ if(/(android|bb\d+|meego).+mobile|avantgo|bada\/|blackberry|blazer|compal|elaine
 
 const escape_html = ( value ) => String( value ?? '' ).replace( /[&<>"']/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ) )
 
+/* Slide-in panels: a <dialog class="slide-panel"> opened with data-panel-open="id" and closed with data-panel-close, a click outside it or Escape. */
+document.addEventListener('click', (e) => {
+  const opener = e.target.closest('[data-panel-open]')
+  if ( opener ) {
+    document.getElementById( opener.dataset.panelOpen ).showModal()
+    return
+  }
+  const panel = e.target.closest('dialog.slide-panel')
+  if ( !panel ) {
+    return
+  }
+  const box = panel.getBoundingClientRect()
+  const outside = e.target === panel && ( e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom )
+  if ( outside || e.target.closest('[data-panel-close]') ) {
+    panel.close()
+  }
+})
+
 jQuery(document).ready(function() {
   window.new_inc = 0
 
@@ -707,7 +725,7 @@ window.open_create_modal = ( parent_id ) => {
           if ( 'goals_map' === jsObject.parts.action ) {
             jsObject.custom_marks = result.custom_marks
             load_map()
-            jQuery('#offCanvasNestedPush').foundation('close')
+            document.getElementById('offCanvasNestedPush').close()
           }
           else if ( 'map' === jsObject.parts.action ) {
             jsObject.custom_marks = result.custom_marks
@@ -998,7 +1016,7 @@ window.open_edit_modal = ( group_id ) => {
               if ( 'goals_map' === jsObject.parts.action ) {
                 jsObject.custom_marks = result.custom_marks
                 load_map()
-                jQuery('#offCanvasNestedPush').foundation('close')
+                document.getElementById('offCanvasNestedPush').close()
               }
               else if ( 'map' === jsObject.parts.action ) {
                 window.load_basic_map()

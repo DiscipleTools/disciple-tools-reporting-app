@@ -43,7 +43,7 @@ jQuery(document).ready(function(){
         #map {
             height: ${window.innerHeight}px !important;
         }
-        .off-canvas.position-right {
+        #offCanvasNestedPush {
             width:${slider_width}px;
             background-color:white;
         }
@@ -68,7 +68,7 @@ jQuery(document).ready(function(){
         #map {
             height: ${window.innerHeight-60}px !important;
         }
-        .off-canvas.position-right {
+        #offCanvasNestedPush {
             width:${slider_width}px;
             background-color:white;
         }
@@ -376,7 +376,7 @@ function load_map() {
                 load_level_content( data, 'world' )
               })
 
-            jQuery('#offCanvasNestedPush').foundation('toggle', e);
+            document.getElementById('offCanvasNestedPush').showModal()
           });
 
         })
