@@ -16,7 +16,7 @@ class DT_Reporting_App_Reporter_Manager extends DT_Magic_Url_Base
     public $post_type = 'contacts';
     const ACCESS_ENABLED_DEFAULT = false;
     const RATE_LIMIT_PER_HOUR = 10;
-//    private $meta_key = '';
+    private $meta_key = '';
 
     private static $_instance = null;
     public static function instance() {

@@ -9,6 +9,7 @@
  * Author URI: https://github.com/ZumeProject
  * GitHub Plugin URI: https://github.com/DiscipleTools/disciple-tools-reporting-app
  * Requires at least: 4.7.0
+ * Requires PHP: 8.2
  * (Requires 4.7+ because of the integration of the REST API at 4.7 and the security requirements of this milestone version.)
  * Tested up to: 5.8
  *

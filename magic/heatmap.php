@@ -1703,7 +1703,7 @@ class DT_Reporting_App_Heatmap {
         $list = [];
         if ( is_array( $results ) ) {
             foreach ( $results as $result ) {
-                $list[$result['grid_id']] = $result;
+                $list[$result['grid_id'] ?? ''] = $result;
             }
         }
 
@@ -2719,6 +2719,10 @@ class DT_Reporting_App_Heatmap {
             WHERE g.grid_id = %s
         ", $us_div, $global_div, $us_div, $global_div, $grid_id ), ARRAY_A );
 
+        if ( empty( $grid ) ) {
+            $grid = [ 'level' => null, 'name' => null, 'parent_name' => null, 'country_code' => null, 'population' => 0, 'needed' => 0, 'peers' => 0 ];
+        }
+
         // set array
         $population_division = self::_get_population_division( $grid['country_code'], $global_div, $us_div );
         $data = [
@@ -2742,9 +2746,10 @@ class DT_Reporting_App_Heatmap {
         $flat_grid_limited = self::_limit_counts( $flat_grid, $list ); // limit counts to no larger than needed per location.
 
         $grid = self::query_grid_elements( $grid_id ); // get level ids for grid_id
+        $level_grid_id = $grid[$administrative_level] ?? '';
 
-        if ( isset( $flat_grid_limited[$grid[$administrative_level]] ) && ! empty( $flat_grid_limited[$grid[$administrative_level]] ) ) {
-            $level = $flat_grid_limited[$grid[$administrative_level]];
+        if ( isset( $flat_grid_limited[$level_grid_id] ) && ! empty( $flat_grid_limited[$level_grid_id] ) ) {
+            $level = $flat_grid_limited[$level_grid_id];
         }
         else {
             return false;
@@ -2757,8 +2762,8 @@ class DT_Reporting_App_Heatmap {
             $percent = number_format_i18n( $percent, 2 );
         }
 
-        if ( isset( $flat_grid[$grid[$administrative_level]] ) && ! empty( $flat_grid[$grid[$administrative_level]] ) ) {
-            $raw_level = $flat_grid[$grid[$administrative_level]];
+        if ( isset( $flat_grid[$level_grid_id] ) && ! empty( $flat_grid[$level_grid_id] ) ) {
+            $raw_level = $flat_grid[$level_grid_id];
             $raw_reported = $raw_level['reported'];
         } else {
             $raw_reported = $level['reported'];
@@ -2817,9 +2822,10 @@ class DT_Reporting_App_Heatmap {
         $flat_grid_limited = self::_limit_counts( $flat_grid, $list ); // limit counts to no larger than needed per location.
 
         $grid = self::query_grid_elements( $grid_id ); // get level ids for grid_id
+        $level_grid_id = $grid[$administrative_level] ?? '';
 
-        if ( isset( $flat_grid_limited[$grid[$administrative_level]] ) && ! empty( $flat_grid_limited[$grid[$administrative_level]] ) ) {
-            $level = $flat_grid_limited[$grid[$administrative_level]];
+        if ( isset( $flat_grid_limited[$level_grid_id] ) && ! empty( $flat_grid_limited[$level_grid_id] ) ) {
+            $level = $flat_grid_limited[$level_grid_id];
         }
         else {
             return false;
@@ -2832,8 +2838,8 @@ class DT_Reporting_App_Heatmap {
             $percent = number_format_i18n( $percent, 2 );
         }
 
-        if ( isset( $flat_grid[$grid[$administrative_level]] ) && ! empty( $flat_grid[$grid[$administrative_level]] ) ) {
-            $raw_level = $flat_grid[$grid[$administrative_level]];
+        if ( isset( $flat_grid[$level_grid_id] ) && ! empty( $flat_grid[$level_grid_id] ) ) {
+            $raw_level = $flat_grid[$level_grid_id];
             $raw_reported = $raw_level['reported'];
         } else {
             $raw_reported = $level['reported'];
@@ -2892,13 +2898,14 @@ class DT_Reporting_App_Heatmap {
     public static function _limit_counts( $flat_grid, $list ) {
         $flat_grid_limited = [];
         foreach ( $flat_grid as $value ) {
-            $flat_grid_limited[$value['grid_id']] = $value;
+            $value_grid_id = $value['grid_id'] ?? '';
+            $flat_grid_limited[$value_grid_id] = $value;
 
-            if ( isset( $list[$value['grid_id']] ) && ! empty( $list[$value['grid_id']] ) ) {
-                if ( $list[$value['grid_id']] <= $value['needed'] ) {
-                    $flat_grid_limited[$value['grid_id']]['reported'] = $list[$value['grid_id']];
+            if ( isset( $list[$value_grid_id] ) && ! empty( $list[$value_grid_id] ) ) {
+                if ( $list[$value_grid_id] <= $value['needed'] ) {
+                    $flat_grid_limited[$value_grid_id]['reported'] = $list[$value_grid_id];
                 } else {
-                    $flat_grid_limited[$value['grid_id']]['reported'] = $value['needed'];
+                    $flat_grid_limited[$value_grid_id]['reported'] = $value['needed'];
                 }
             }
         }
@@ -3280,7 +3287,7 @@ class DT_Reporting_App_Heatmap {
         ];
         $fnum = abs( round( $longitude ) );
         $lnum = abs( round( $latitude ) );
-        $list = str_split( hash( 'sha256', maybe_serialize( $payload ) ) );
+        $list = str_split( hash( 'sha256', (string) maybe_serialize( $payload ) ) );
         foreach ( $list as $character ){
             if ( is_numeric( $character ) ) {
                 $fnum = $fnum + $character;
@@ -3540,7 +3547,7 @@ class DT_Reporting_App_Heatmap {
     public static function _time_elapsed_string( $datetime, $full = false ) {
         $now = new DateTime();
         $ago = new DateTime( $datetime );
-        $diff = $now->diff( $ago );
+        $diff = (object) (array) $now->diff( $ago );
 
         $diff->w = floor( $diff->d / 7 );
         $diff->d -= $diff->w * 7;

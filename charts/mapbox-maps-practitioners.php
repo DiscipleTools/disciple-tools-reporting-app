@@ -144,7 +144,7 @@ class DT_Metrics_Reporting_App_Maps extends DT_Metrics_Chart_Base
 
         $list = [];
         foreach ( $results as $result ) {
-            $list[$result['grid_id']] = $result;
+            $list[$result['grid_id'] ?? ''] = $result;
         }
 
         return $list;

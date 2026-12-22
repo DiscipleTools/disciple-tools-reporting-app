@@ -1097,7 +1097,7 @@ class DT_Reporting_App_Portal extends DT_Magic_Url_Base {
             // clear cash on church grid totals
             DT_Reporting_App_Heatmap::clear_church_grid_totals();
             $grid_id = 0;
-            if ( $new_post['location_grid_meta'] ) {
+            if ( ! empty( $new_post['location_grid_meta'] ) ) {
                 $grid_id = $new_post['location_grid_meta'][0]['grid_id'];
             }
 
